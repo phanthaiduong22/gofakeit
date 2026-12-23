@@ -1,0 +1,33 @@
+name: Verify regression
+on:
+  push:
+    branches: [verify/would-you-rather]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+        with:
+          ref: 912c75923120785fb94ae293c2723fdb1442ea73
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c
+        with:
+          go-version: stable
+          cache: false
+      - name: Check revision and formatting
+        run: |
+          go version
+          git log -1 --format='%H %an <%ae> %cn <%ce>'
+          test "$(git rev-parse HEAD)" = "912c75923120785fb94ae293c2723fdb1442ea73"
+          test "$(git rev-parse HEAD^)" = "bdd7e794210585d6efe9a8f7818c620b5020c0b6"
+          test -z "$(gofmt -l game.go game_test.go)"
+      - name: Verify the example or feature
+        run: |
+          go test -count=1 -v -run '^TestWouldYouRather$' .
+          go vet .
+      - name: Run the suite with the race detector
+        run: go test -race -count=1 ./...
